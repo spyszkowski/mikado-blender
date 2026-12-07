@@ -33,7 +33,24 @@ blender --background --python scripts/generate.py -- \
 | File | Purpose |
 |------|---------|
 | `configs/sticks.yaml` | Stick dimensions, colours, counts per class |
-| `configs/render.yaml` | Image size, camera, lighting, physics settings |
+| `configs/render.yaml` | Image size, camera, table, physics settings |
+
+## Scale
+
+The camera matches the scale of the real photos. A real 180 mm stick is 1777 px
+long in a 4624 px wide photo, so the long image side covers 468 mm; from 500 mm
+height that is a field of view of 2 * atan(234 / 500) = 50.2 deg
+(`camera.fov_deg`). At the default width of 1280 px a stick is then 492 px long,
+like a real photo scaled to the detector input size.
+
+Use the default resolution (`output`, 1280x960) for detector training data: it has
+13 times fewer pixels than `--resolution highres` (4624x3472), which took over
+4 minutes per image on Colab. The render time at the default resolution has not been
+measured yet.
+
+The scale fix is a config value checked by arithmetic; no render was made with it yet.
+What is still missing (labels only for visible sticks, before/after pairs with known
+movement, colours, pile variety) is listed in [`docs/next_steps.md`](docs/next_steps.md).
 
 ## Output
 

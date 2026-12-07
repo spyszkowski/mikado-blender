@@ -7,22 +7,25 @@ output:
   engine: CYCLES        # CYCLES works headless; BLENDER_WORKBENCH/EEVEE require a display
 
 # High-res preset: matches real phone camera resolution (4624x3472).
-# Use with: --resolution highres
-# Then tile with mikado-judge/scripts/tile_dataset.py for training.
+# Use with: --resolution highres. Slow (over 4 minutes per image on Colab); for
+# detector training data use the default resolution above.
 output_highres:
   width: 4624
   height: 3472
   samples: 16
   engine: CYCLES
 
+# Scale matches the real photos: a 180 mm stick is 1777 px long in a 4624 px wide
+# photo, so the long image side covers 180 * 4624 / 1777 = 468 mm. At 500 mm height
+# that is a field of view of 2 * atan(234 / 500) = 50.2 deg. At the default 1280 px
+# width a stick is then 492 px long, like a real photo scaled to the detector input.
 camera:
-  height_mm: 500        # camera height above table in mm
-  fov_deg: 60           # field of view in degrees
-  tilt_deg: 0           # 0 = straight down, >0 = slight angle
+  height_mm: 500        # camera height above table in mm (straight down)
+  fov_deg: 50.2         # field of view across the long image side, in degrees
 
 # Drop zone: sticks are dropped randomly within this rectangle (mm)
-# Keep this well inside camera coverage (±289mm at 500mm height, 60° FOV).
-# Sticks are 170mm long — drop within ±50mm so endpoints stay within ±135mm.
+# Keep this well inside camera coverage (±234 mm x ±176 mm at 500 mm height, 50.2° FOV).
+# Sticks are 180 mm long: with a 25 mm zone the ends land within about ±103 mm.
 drop_zone:
   width_mm: 25
   height_mm: 25
@@ -34,16 +37,8 @@ table:
     - [0.2, 0.2, 0.6]  # blue cloth
     - [0.5, 0.5, 0.5]  # grey
     - [0.8, 0.7, 0.5]  # beige / wood
-  roughness: 0.8
-
-# Lighting: random point light above scene
-lighting:
-  min_energy: 2500
-  max_energy: 4000
-  jitter_mm: 100        # random offset from centre
 
 # Physics simulation
 physics:
-  drop_height_mm: 150   # height from which sticks are dropped (must be >> stick half-length=85mm)
-  drop_spread_mm: 15    # horizontal spread of drop positions
+  drop_height_mm: 150   # height from which sticks are dropped (must be >> stick half-length=90mm)
   sim_steps: 150        # frames to simulate; sticks fall ~1.5s then settle with high damping
