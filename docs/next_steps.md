@@ -104,6 +104,43 @@ predictable view transform (Standard). Keep the other table colours for variety.
 - The Blender version on Colab is whatever `apt-get install blender` provides; keep the script
   working from 3.0 to 4.x and print the version at start.
 
+## 6. Several cameras (agreed)
+
+`mikado-judge` will support an optional second camera (its milestone 6): one fixed top camera
+stays the default; a low camera at the side adds vertical movement and a view past the hand.
+The generator has to deliver the same scene from every camera.
+
+- `cameras:` list in `render.yaml` instead of one `camera:`. Per camera: name, height,
+  elevation above the table (90 = straight down), direction around the table, field width.
+  Default: one top camera, as today.
+- Every image, label file and meta file gets the camera name. Labels use the projection of
+  each camera; the visibility of a stick is computed per camera (section 1).
+- Pairs (section 2): BEFORE and AFTER are rendered from every camera of the list, with one
+  shared ground truth and a separate camera jitter per camera. `pairs.csv` gets a `camera`
+  column, so a pair has one row per camera and the same pair id.
+- Add a motion kind `drop`: one end of a stick moves straight down by 0.5-3 mm (only for
+  sticks whose end is above the table). This is the movement a top camera cannot see near the
+  image centre and the reason for the second camera.
+- Print four markers on the mat (AprilTag or ChArUco at known positions, switchable): the
+  judge rectifies a tilted view with them.
+- A tilted view is useful down to about 45 deg as the only camera and 20-30 deg as the second
+  camera; render training images for both.
+
+## 7. Other stick sets (agreed)
+
+`mikado-judge` will support other sticks as one profile per set (its milestone 7). The
+generator has to render a set from such a profile, so that the detector can be trained for
+a set before many real photos exist.
+
+- `sticks.yaml` describes one set: dimensions (one length and one diameter per set), classes
+  with counts and points, body colour, and the marking of each class.
+- Marking styles: `tips` (one colour at both ends, as today), `bands` (a list of rings: colour,
+  position, width), `spiral` (the Mikado stick), `full` (the whole stick in one colour).
+- Keep several set files (`configs/sets/<name>.yaml`) and choose one with `--set`.
+- Rejected, do not build: sticks of different lengths in one scene, two sets in one scene.
+- A set only works for the judge if the table colour differs clearly from every stick colour,
+  the body included; warn when a set and a table colour of the config are too close.
+
 ## How to check the result
 
 1. Unit tests of the geometry module (no Blender).
@@ -116,3 +153,7 @@ predictable view transform (Standard). Keep the other table colours for variety.
    camera shift; the target has no label in the after file.
 5. Then run `mikado-judge/scripts/evaluate_judge.py` on a set of pairs: this gives the fault
    detection rate by movement size, and the false-fault rate on legal turns.
+6. Two cameras: labels of the side camera lie on the rendered sticks (same test as 3); a
+   `drop` of 2 mm near the image centre changes the top view by less than 0.1 mm and the
+   side view by more than 1 mm (from the meta files).
+7. Two set files render without code changes; the Mikado stick shows its spiral.
