@@ -83,6 +83,11 @@ the mat, and a game goes from 41 sticks down to 1.
 - Random spread of the drop zone per scene, from a tight pile to sticks all over the field.
 - A real throw releases a vertical bundle; consider simulating that instead of dropping flat
   sticks, and compare the result with real opening piles once such photos exist.
+- Bend the sticks a little. Real sticks are not straight: the middle lies 0.27 mm (median)
+  off the line through the ends, 90% below 0.73 mm, the largest 1.8 mm (measured on 380
+  sticks in the photos). Synthetic sticks are perfectly straight. Labels stay tip to tip.
+- Optional: lens distortion of 1-2% applied to the rendered image, with the labels mapped
+  the same way. The photo camera shows about 1.4% at the extreme corner (rough estimate).
 
 ## 4. Colours
 
