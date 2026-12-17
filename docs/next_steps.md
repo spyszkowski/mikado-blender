@@ -44,7 +44,14 @@ Per pair: settle a pile and render BEFORE. Choose the target among fully visible
 jitter. Change the Cycles noise seed. Render AFTER.
 
 - Motion kinds: `lateral` (sideways), `pivot` (rotation about one end; size = travel of the
-  other end), `axial` (slide along its own axis). Size log-uniform in 0.05-2 mm.
+  other end), `axial` (slide along its own axis). Size log-uniform in 0.05-6 mm: the judge
+  must also handle movements larger than a stick is wide (3 mm).
+- Pair kinds, not only "one taken, maybe one moved": one taken and nothing else (legal);
+  one taken and one or two moved; nothing taken and one moved (turn not finished); nothing
+  taken and nothing moved; two taken; one taken from a touching pair while the neighbour
+  slides into its place; both sticks of a touching pair taken.
+- Keep the same pile and seed across a sweep of movement sizes, so that detection can be
+  compared size by size on the same scene. Split evaluation sets by pile, not by pair.
 - Camera jitter between the two renders: translation within +-1 mm and roll within
   +-0.05 deg by default. The real recordings are hand-held: the image shifts by 0.4-10 px at
   2 px/mm between the two stills of a turn. A true 3D jitter also produces the parallax of
@@ -73,6 +80,20 @@ centre between the frames), `camera_roll_deg`, and `sticks`: a list of
 `{id, class, role: "target"|"moved"|"static", visible_fraction, before: {p1, p2},
 after: {p1, p2} | null, label_index_before, label_index_after, move: {kind, mm} | null}`
 with end points in pixels of the respective frame.
+
+Added after an independent review of the plan (do these with the pairs, not later):
+- Also store the exact world pose of every stick before and after, and the camera matrix
+  and pose of both frames. Image-space numbers alone cannot separate stick motion from camera
+  motion when the camera rolls or tilts.
+- Render an object-index pass (which stick each pixel shows) and a depth pass for both
+  frames. From them: the visible intervals along each stick, not only one visible fraction.
+  A stick that is visible only near its pivot tells nothing about its far end.
+- `max_move_mm` and `kinds` describe a turn. Store the movement per stick as well, so that
+  the judge can be scored on naming the right stick, not only on the verdict.
+- Besides exact commanded movements, make a second, smaller set in which the pile is
+  re-simulated after the target is removed. Commanded nudges can push a stick through its
+  neighbours; the re-simulated set shows what real faults look like, with ground truth from
+  the pose difference.
 
 ## 3. Pile variety
 
@@ -153,9 +174,12 @@ a set before many real photos exist.
    fully inside the image; label thickness 7.8 px.
 3. For every labelled stick, sample its centre line in the render: on average at least 90% of
    the samples are not table-coloured.
-4. Six pairs with a seed: the files follow the layout; for every moved stick the end-point
-   change in the meta equals the commanded motion in pixels within 0.05 px after removing the
-   camera shift; the target has no label in the after file.
+4. Six pairs with a seed: the files follow the layout; for every moved stick, project the
+   same stick end through the before-camera and the after-camera from the stored world poses:
+   the difference equals the commanded motion within 0.05 px. (Subtracting one camera shift
+   is not correct when the camera rolls or tilts.) The target has no label in the after file.
+   Check the labels against the object-index pass, not against "not table-coloured": a centre
+   line can be covered by another stick.
 5. Then run `mikado-judge/scripts/evaluate_judge.py` on a set of pairs: this gives the fault
    detection rate by movement size, and the false-fault rate on legal turns.
 6. Two cameras: labels of the side camera lie on the rendered sticks (same test as 3); a
